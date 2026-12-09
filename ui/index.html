@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Poppy Harness</title><link rel="icon" href="poppy.png"><link rel="stylesheet" href="style.css">
+  <script src="app.js" type="module"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><img src="poppy.png" alt="" width="29" height="29">Poppy Harness</div>
+    <nav aria-label="Workspace views"><button id="chat-tab" aria-current="page">Chat</button><button id="log-tab">Protocol log</button></nav>
+    <div class="status" id="status"><i></i><span>Disconnected</span></div>
+  </header>
+  <div class="workspace">
+    <aside>
+      <section class="connection">
+        <h2>Connection</h2>
+        <form id="settings">
+          <div class="field"><label for="model">Model</label><input id="model" type="text" placeholder="Model name" autocomplete="off" spellcheck="false" required></div>
+          <div class="field">
+            <div class="source-label"><label id="manifest-label" for="source-url">poppy.json</label><div class="segmented" role="group" aria-label="Manifest source"><button type="button" id="mode-url" aria-pressed="true">URL</button><button type="button" id="mode-json" aria-pressed="false">Paste JSON</button></div></div>
+            <input id="source-url" type="text" placeholder="https://company.com" autocomplete="off" spellcheck="false" aria-labelledby="manifest-label">
+            <textarea hidden id="source-json" rows="6" placeholder='{ "protocol_version": "1.0", … }' aria-labelledby="manifest-label" spellcheck="false"></textarea>
+          </div>
+          <p class="error" id="config-error" role="alert" hidden></p>
+          <button id="connect" class="btn primary" type="submit">Connect <span aria-hidden="true">→</span></button>
+        </form>
+      </section>
+      <section class="chats">
+        <div class="section-head"><h2>Chats</h2><button class="btn secondary small" id="new-chat" title="Start a new chat" disabled>+ New</button></div>
+        <div id="chat-list"></div><p class="quiet" id="no-chats">No chats yet</p>
+      </section>
+      <footer class="rail-footer"><span class="mini-mark" aria-hidden="true">{ }</span> Personal Agent Protocol <span class="version">1.0</span></footer>
+    </aside>
+    <main>
+      <div class="view-head"><div><span class="breadcrumb" id="breadcrumb">Workspace</span><h1 id="view-title">New chat</h1></div><button class="btn secondary small" id="manifest" hidden>View manifest</button></div>
+      <section class="chat-view" id="chat-view" aria-label="Conversation">
+        <div class="scroll" id="scroll">
+          <div class="empty" id="empty"><img src="poppy.png" alt="" width="74" height="74"><h2 id="empty-title">Start a conversation</h2><p id="empty-help">Connect a company’s poppy.json to chat with your personal agent.</p></div>
+          <div id="transcript" role="log" aria-live="polite"></div>
+        </div>
+        <form class="compose" id="composer"><div class="composer-box"><textarea id="prompt" rows="2" aria-label="Message" placeholder="Message your agent…" disabled></textarea><div class="compose-actions"><span id="activity" role="status">Connect an agent to send a message</span><button type="submit" class="btn send" id="send" aria-label="Send message" title="Send message" disabled>↑</button><button hidden type="button" class="btn secondary small" id="stop">Stop</button></div></div></form>
+      </section>
+      <section id="log-view" class="log-view" aria-label="Protocol activity" hidden><div id="log-list"></div><p id="no-log" class="quiet">Protocol requests and company responses appear here as you chat.</p></section>
+    </main>
+  </div>
+  <dialog id="document"><div class="section-head"><h2>poppy.json</h2><button class="btn secondary small" id="close-doc">Close</button></div><pre id="manifest-body"></pre></dialog>
+</body>
+</html>

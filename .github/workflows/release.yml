@@ -1,0 +1,41 @@
+name: macOS release
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    runs-on: macos-15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.0
+      - name: Check release version
+        run: |
+          version="$(node -p "require('./src-tauri/tauri.conf.json').version")"
+          test "$GITHUB_REF_NAME" = "v$version"
+      - name: Install build dependencies
+        run: |
+          rustup update stable
+          rustup default stable
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+          bun install --frozen-lockfile
+      - name: Test signed transports
+        run: cargo test --locked --manifest-path src-tauri/Cargo.toml
+      - name: Build and verify universal app
+        run: scripts/release-macos.sh
+      - name: Publish release and checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" src-tauri/target/release-assets/*.zip src-tauri/target/release-assets/*.sha256 \
+            --verify-tag --title "Poppy Harness $GITHUB_REF_NAME" --generate-notes
