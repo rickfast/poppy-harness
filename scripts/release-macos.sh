@@ -8,7 +8,9 @@ app='src-tauri/target/universal-apple-darwin/release/bundle/macos/Poppy Harness.
 asset='Poppy-Harness-macOS-universal.zip'
 out='src-tauri/target/release-assets'
 mkdir -p "$out"
-lipo -verify_arch arm64 x86_64 "$app/Contents/MacOS/poppy-harness"
+for arch in arm64 x86_64; do
+  lipo "$app/Contents/MacOS/poppy-harness" -verify_arch "$arch"
+done
 codesign --force --sign - --timestamp=none "$app"
 codesign --verify --strict --deep "$app"
 ditto -c -k --keepParent "$app" "$out/$asset"
