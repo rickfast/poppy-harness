@@ -13,12 +13,7 @@ ditto -x -k Poppy-Harness-macOS-universal.zip .
 
 Move **Poppy Harness.app** to Applications and open it. Releases use an ad-hoc signature and are distributed without Apple notarization. A SHA-256 checksum accompanies each archive. [GitHub Releases](https://github.com/rickfast/poppy-harness/releases)
 
-To reuse an existing model configuration, run these commands from the directory containing your model `.env`, then open the app. For a fresh configuration, use the variables in [.env.example](.env.example).
-
-```sh
-mkdir -p "$HOME/Library/Application Support/dev.poppy.harness"
-install -m 600 .env "$HOME/Library/Application Support/dev.poppy.harness/.env"
-```
+Open **Model → Edit**, enter the model name and OpenAI-compatible API base URL, and add an API key if the endpoint requires one. Click **Save**. The next message uses those settings. macOS Keychain stores keys entered through the UI.
 
 ## Run from source
 
@@ -29,7 +24,7 @@ bun install
 bun run dev
 ```
 
-The model field defaults to `MODEL` in the project’s `.env`. The native backend sends OpenAI-compatible chat completions to `MODEL_BASE_URL` and uses `MODEL_API_KEY` or `DEEPSEEK_API_KEY` when present. An installed macOS copy can also load `~/Library/Application Support/dev.poppy.harness/.env`. Environment variables take precedence over file values. Build the macOS application with `bun run build`.
+An existing `.env` prefills `MODEL` and `MODEL_BASE_URL`. The app uses `MODEL_API_KEY` or `DEEPSEEK_API_KEY` for that endpoint when present. For a Finder launch, the app can also read `~/Library/Application Support/dev.poppy.harness/.env`. Saved UI settings take precedence. Build the macOS application with `bun run build`.
 
 Enter a company origin, a direct manifest URL, or paste a discovery document. Click **Connect** and send a message. **Protocol log** and **View manifest** let you inspect the exchange. **+ New** starts a separate chat and Poppy session. The app remembers the last connection settings. Transcripts and request logs live in memory until the app closes.
 

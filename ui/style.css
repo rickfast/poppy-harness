@@ -225,3 +225,12 @@ dialog::backdrop { background: rgb(0 0 0 / .6); }
 dialog pre { max-height: 60vh; }
 @media(max-width: 780px) { .workspace { grid-template-columns: 225px minmax(0,1fr); } .connection,.chats { padding: 18px 14px; } .view-head { padding: 12px 18px; } .bubble { max-width: 95%; } }
 @media(prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; } }
+
+.model-picker { width: 100%; min-height: 40px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; color: var(--text-primary); background: rgb(255 255 255 / .06); border: 1px solid transparent; border-radius: .5rem; text-align: left; }
+.model-picker:hover { border-color: var(--border-strong); }
+#current-model { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.edit-label, .text-action { color: var(--primary-soft); font-size: 12px; }
+.text-action { background: transparent; border: none; padding: 2px; }
+#model-dialog { max-width: 410px; }
+#model-title { margin-bottom: 18px; }
+.model-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }

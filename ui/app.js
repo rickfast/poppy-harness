@@ -8,7 +8,8 @@ let connecting = false;
 let ready = false;
 let identity = '';
 const source = () => $(mode === 'url' ? 'source-url' : 'source-json').value.trim();
-const model = () => $('model').value.trim();
+let modelSettings = {model:'', baseUrl:'', hasKey:false};
+let removeKey = false;
 
 function element(tag, className, text) {
   const el = document.createElement(tag);
@@ -21,9 +22,11 @@ function showError(message = '') {
   $('config-error').hidden = !message;
 }
 function inputs() {
-  const same = active && source() === active.source && model() === active.model;
-  $('connect').disabled = !ready || connecting || same || !model() || !source();
+  const same = active && source() === active.source;
+  $('connect').disabled = !ready || connecting || same || !modelSettings.model || !source();
   $('connect').textContent = connecting ? 'Connecting…' : active ? (same ? 'Connected' : 'Start new chat →') : 'Connect →';
+  $('edit-model').disabled = !ready || connecting || chats.some(chat => chat.busy);
+  $('current-model').textContent = modelSettings.model || 'Configure model';
   $('new-chat').disabled = !active || connecting;
   const busy = Boolean(active?.busy);
   $('prompt').disabled = !active || busy;
@@ -78,7 +81,7 @@ function richText(host, text) {
 function bubble(message) {
   const row = element('div','bubble-row ' + message.role);
   const box = element('div','bubble');
-  const who = message.role === 'user' ? 'You' : message.role === 'issue' ? 'Harness' : active.model;
+  const who = message.role === 'user' ? 'You' : message.role === 'issue' ? 'Harness' : message.model;
   box.append(element('div','bubble-meta',who));
   const body = element('div','bubble-text');
   richText(body, message.text);
@@ -120,7 +123,6 @@ function renderChat() {
 function switchChat(chat) {
   if (active) active.draft = $('prompt').value;
   active = chat;
-  $('model').value = chat.model;
   $('source-' + chat.mode).value = chat.source;
   setMode(chat.mode);
   $('prompt').value = chat.draft || '';
@@ -130,14 +132,14 @@ function switchChat(chat) {
 async function startChat(e, reuse = false) {
   e?.preventDefault();
   if (connecting) return;
-  const settings = reuse && active ? {model:active.model,source:active.source,mode:active.mode} : {model:model(),source:source(),mode};
+  const settings = reuse && active ? {source:active.source,mode:active.mode} : {source:source(),mode};
   connecting = true;
   showError();
   inputs();
   chatList();
   $('settings').querySelectorAll('input,textarea,.segmented button').forEach(el => el.disabled = true);
   try {
-    const info = await core.invoke('connect', {model:settings.model, source:settings.source});
+    const info = await core.invoke('connect', {source:settings.source});
     const summary = [info.agents + ' company agent' + (info.agents === 1 ? '' : 's'), info.mcps + ' MCP endpoint' + (info.mcps === 1 ? '' : 's')].join(' · ');
     const chat = {...info,...settings,title:'New chat',draft:'',messages:[],log:[{kind:'discovery',label:'Loaded poppy.json',company:info.document.organization.name,version:info.document.protocol_version,surfaces:summary,identity}]};
     chats.unshift(chat);
@@ -157,6 +159,7 @@ async function send(e) {
   const chat = active, message = $('prompt').value.trim();
   if (!chat || chat.busy || !message) return;
   const start = chat.log.length;
+  const replyModel = modelSettings.model;
   if (!chat.messages.length) chat.title = message.length > 52 ? message.slice(0,51) + '…' : message;
   chat.messages.push({role:'user',text:message});
   chat.busy = true;
@@ -174,7 +177,7 @@ async function send(e) {
   };
   try {
     const answer = await core.invoke('send_message', {chatId:chat.id,message,progress});
-    chat.messages.push({role:'assistant',text:answer,start,traces:chat.log.length > start});
+    chat.messages.push({role:'assistant',model:replyModel,text:answer,start,traces:chat.log.length > start});
   } catch (err) {
     chat.messages.push({role:'issue',text:String(err),start,traces:chat.log.length > start});
   } finally {
@@ -182,6 +185,44 @@ async function send(e) {
     if (active === chat) { renderChat(); if (view === 'chat') $('prompt').focus(); }
   }
 }
+const modelDialog = $('model-dialog');
+function keyPlaceholder() {
+  const same = $('model-url').value.trim().replace(/\/+$/, '') === modelSettings.baseUrl.replace(/\/+$/, '');
+  const keep = same && modelSettings.hasKey && !removeKey;
+  $('model-key').placeholder = keep ? 'Leave blank to keep current key' : 'Enter a key if required';
+  $('clear-key').hidden = !keep;
+}
+$('edit-model').onclick = () => {
+  $('model-name').value = modelSettings.model;
+  $('model-url').value = modelSettings.baseUrl;
+  $('model-key').value = '';
+  $('model-error').hidden = true;
+  removeKey = false;
+  keyPlaceholder();
+  modelDialog.showModal();
+};
+$('model-url').oninput = keyPlaceholder;
+$('clear-key').onclick = () => { removeKey = true; $('model-key').value = ''; keyPlaceholder(); };
+$('cancel-model').onclick = () => modelDialog.close();
+modelDialog.onclose = () => { $('model-key').value = ''; };
+$('model-form').onsubmit = async e => {
+  e.preventDefault();
+  const save = $('save-model');
+  if (save.disabled) return;
+  save.disabled = true;
+  try {
+    modelSettings = await core.invoke('save_model',{
+      model:$('model-name').value, baseUrl:$('model-url').value,
+      apiKey:$('model-key').value || (removeKey ? '' : null)
+    });
+    modelDialog.close();
+    showError();
+    inputs();
+  } catch (error) {
+    $('model-error').textContent = String(error);
+    $('model-error').hidden = false;
+  } finally { save.disabled = false; }
+};
 $('settings').onsubmit = startChat;
 $('new-chat').onclick = e => startChat(e,true);
 $('composer').onsubmit = send;
@@ -205,11 +246,15 @@ try {
   if (!core) throw new Error('Open Poppy Harness in the desktop app to connect.');
   const defaults = await core.invoke('defaults');
   identity = defaults.identity;
-  $('model').value = defaults.model;
+  modelSettings = defaults.modelSettings;
+  if (defaults.error) showError(defaults.error);
   let saved;
   try { saved = JSON.parse(localStorage.getItem('poppy.connection')); } catch { /* Use runtime defaults. */ }
-  if (saved?.model && typeof saved.source === 'string' && ['url','json'].includes(saved.mode)) {
-    $('model').value = saved.model; $('source-' + saved.mode).value = saved.source; setMode(saved.mode);
+  if (saved && typeof saved.source === 'string' && ['url','json'].includes(saved.mode)) {
+    $('source-' + saved.mode).value = saved.source; setMode(saved.mode);
+    if (!defaults.saved && modelSettings.model && saved.model && saved.model !== modelSettings.model) {
+      modelSettings = await core.invoke('save_model', {model:saved.model, baseUrl:modelSettings.baseUrl, apiKey:null});
+    }
   }
   ready = true;
 } catch (err) { showError(String(err)); }

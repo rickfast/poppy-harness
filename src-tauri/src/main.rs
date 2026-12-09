@@ -2,15 +2,17 @@
 mod agent;
 mod auth;
 mod mcp;
+mod model;
 mod wire;
 
-use agent::{Chat, Provider};
+use agent::Chat;
 use anyhow::{Context, Result};
 use auth::{id, Identity};
+use model::ModelSettings;
 use serde_json::{json, Value};
 use std::{
     collections::HashMap,
-    path::Path,
+    path::{Path, PathBuf},
     sync::{Arc, Mutex},
 };
 use tauri::{ipc::Channel, Manager, State};
@@ -23,7 +25,8 @@ struct Slot {
 }
 struct Harness {
     http: reqwest::Client,
-    provider: Result<Provider, String>,
+    config: PathBuf,
+    model: Mutex<Result<ModelSettings, String>>,
     identity: Result<Identity, String>,
     chats: Mutex<HashMap<String, Arc<Slot>>>,
 }
@@ -62,22 +65,37 @@ fn load_env(config: &Path) {
 
 #[tauri::command]
 fn defaults(state: State<Harness>) -> Result<Value, String> {
-    let provider = state.provider.as_ref().map_err(Clone::clone)?;
+    let guard = state.model.lock().unwrap();
+    let fallback = ModelSettings::environment();
+    let settings = guard.as_ref().unwrap_or(&fallback);
     let identity = state.identity.as_ref().map_err(Clone::clone)?;
-    Ok(json!({"model":provider.model,"identity":identity.label}))
+    Ok(
+        json!({"modelSettings":settings.info(),"saved":state.config.join("model.json").is_file(),"error":guard.as_ref().err(),"identity":identity.label}),
+    )
 }
 
 #[tauri::command]
-async fn connect(
+fn save_model(
     model: String,
-    source: String,
-    state: State<'_, Harness>,
+    base_url: String,
+    api_key: Option<String>,
+    state: State<Harness>,
 ) -> Result<Value, String> {
-    state.provider.as_ref().map_err(Clone::clone)?;
+    let mut guard = state.model.lock().unwrap();
+    let fallback = ModelSettings::environment();
+    let next = guard
+        .as_ref()
+        .unwrap_or(&fallback)
+        .save(&state.config, &model, &base_url, api_key.as_deref())
+        .map_err(|e| format!("{e:#}"))?;
+    let info = next.info();
+    *guard = Ok(next);
+    Ok(info)
+}
+
+#[tauri::command]
+async fn connect(source: String, state: State<'_, Harness>) -> Result<Value, String> {
     state.identity.as_ref().map_err(Clone::clone)?;
-    if model.trim().is_empty() {
-        return Err("Enter a model name".into());
-    }
     let target = Target::load(&state.http, &source)
         .await
         .map_err(|e| format!("{e:#}"))?;
@@ -85,7 +103,7 @@ async fn connect(
     let info = json!({"id":id,"document":target.document,"agents":target.conversations.len(),"mcps":target.mcps.len()});
     let (stop, _) = watch::channel(0);
     let slot = Slot {
-        chat: AsyncMutex::new(Chat::new(model.trim().into(), target)),
+        chat: AsyncMutex::new(Chat::new(target)),
         stop,
     };
     state.chats.lock().unwrap().insert(id, Arc::new(slot));
@@ -104,7 +122,14 @@ async fn send_message(
         .chat
         .try_lock()
         .map_err(|_| "A turn is already running".to_string())?;
-    let provider = state.provider.as_ref().map_err(Clone::clone)?;
+    let provider = state
+        .model
+        .lock()
+        .unwrap()
+        .as_ref()
+        .map_err(Clone::clone)?
+        .provider()
+        .map_err(|e| format!("{e:#}"))?;
     let identity = state.identity.as_ref().map_err(Clone::clone)?;
     let report: Report = Arc::new(move |event| {
         let _ = progress.send(event);
@@ -113,7 +138,7 @@ async fn send_message(
     let result = tokio::select! {
         biased;
         _ = cancel.changed() => Err("Turn stopped".to_string()),
-        r = chat.turn(&message,&state.http,provider,identity,report) => r.map_err(|e| format!("{e:#}")),
+        r = chat.turn(&message,&state.http,&provider,identity,report) => r.map_err(|e| format!("{e:#}")),
     };
     if let Err(error) = &result {
         chat.finish_failed_turn(error);
@@ -137,7 +162,8 @@ fn main() {
             load_env(&config);
             let state = Harness {
                 http: http_client().context("Creating the HTTP client")?,
-                provider: Provider::load().map_err(|e| format!("{e:#}")),
+                model: Mutex::new(ModelSettings::load(&config).map_err(|e| format!("{e:#}"))),
+                config,
                 identity: Identity::load(&app.path().app_data_dir()?).map_err(|e| format!("{e:#}")),
                 chats: Default::default(),
             };
@@ -146,6 +172,7 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             defaults,
+            save_model,
             connect,
             send_message,
             stop_turn

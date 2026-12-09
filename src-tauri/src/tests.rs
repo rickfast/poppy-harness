@@ -119,9 +119,9 @@ async fn rejects_invalid_discovery() {
 async fn live_model_round_trip() -> Result<()> {
     dotenvy::from_path(concat!(env!("CARGO_MANIFEST_DIR"), "/../.env"))?;
     let f = Fixture::start()?;
-    let provider = Provider::load()?;
+    let provider = ModelSettings::environment().provider()?;
     let target = Target::load(&f.http, &f.source).await?;
-    let mut chat = Chat::new(provider.model.clone(), target);
+    let mut chat = Chat::new(target);
     let logs = Arc::new(Mutex::new(Vec::new()));
     let log = logs.clone();
     let reply = chat.turn("Ask the company agent for its current test receipt. Use the conversation tool, and reply with the exact receipt.",&f.http,&provider,&f.identity,Arc::new(move |v| log.lock().unwrap().push(v))).await?;

@@ -16,7 +16,7 @@
       <section class="connection">
         <h2>Connection</h2>
         <form id="settings">
-          <div class="field"><label for="model">Model</label><input id="model" type="text" placeholder="Model name" autocomplete="off" spellcheck="false" required></div>
+          <div class="field"><label for="edit-model">Model</label><button type="button" id="edit-model" class="model-picker" aria-haspopup="dialog"><span id="current-model">Configure model</span><span class="edit-label">Edit</span></button></div>
           <div class="field">
             <div class="source-label"><label id="manifest-label" for="source-url">poppy.json</label><div class="segmented" role="group" aria-label="Manifest source"><button type="button" id="mode-url" aria-pressed="true">URL</button><button type="button" id="mode-json" aria-pressed="false">Paste JSON</button></div></div>
             <input id="source-url" type="text" placeholder="https://company.com" autocomplete="off" spellcheck="false" aria-labelledby="manifest-label">
@@ -44,6 +44,16 @@
       <section id="log-view" class="log-view" aria-label="Protocol activity" hidden><div id="log-list"></div><p id="no-log" class="quiet">Protocol requests and company responses appear here as you chat.</p></section>
     </main>
   </div>
+  <dialog id="model-dialog" aria-labelledby="model-title">
+    <form id="model-form" autocomplete="off">
+      <h2 id="model-title">Model settings</h2>
+      <div class="field"><label for="model-name">Model name</label><input id="model-name" type="text" placeholder="Model ID" required spellcheck="false" autofocus></div>
+      <div class="field"><label for="model-url">API base URL</label><input id="model-url" type="url" placeholder="https://api.deepseek.com/v1" required spellcheck="false"></div>
+      <div class="field"><div class="source-label"><label for="model-key">API key (optional)</label><button id="clear-key" type="button" class="text-action" hidden>Remove key</button></div><input id="model-key" type="password" autocomplete="new-password" spellcheck="false"></div>
+      <p class="error" id="model-error" role="alert" hidden></p>
+      <div class="model-actions"><button id="cancel-model" type="button" class="btn secondary">Cancel</button><button id="save-model" class="btn primary" type="submit">Save</button></div>
+    </form>
+  </dialog>
   <dialog id="document"><div class="section-head"><h2>poppy.json</h2><button class="btn secondary small" id="close-doc">Close</button></div><pre id="manifest-body"></pre></dialog>
 </body>
 </html>
