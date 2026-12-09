@@ -62,4 +62,4 @@ The first command runs local discovery and signed transport tests. The second us
 
 ## Publish a macOS release
 
-Set the app version in `package.json`, `src-tauri/Cargo.toml`, and `src-tauri/tauri.conf.json`, update the lockfiles, and push a matching `vX.Y.Z` tag. The macOS workflow runs the local tests, builds both architectures, verifies the universal binary and signature, and publishes the app archive and checksum to GitHub Releases.
+Set the app version in `package.json`, `src-tauri/Cargo.toml`, and `src-tauri/tauri.conf.json`, update the lockfiles, and push a matching `vX.Y.Z` tag. The macOS workflow runs the local tests, builds both architectures, verifies the universal binary and signature, and publishes the app archive and checksum to GitHub Releases. You can also run the workflow manually from the Actions tab for an existing version tag.
