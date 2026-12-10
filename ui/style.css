@@ -244,6 +244,10 @@ details { background: var(--surface-raised); border: 1px solid var(--border); bo
 summary { cursor: pointer; color: var(--text-secondary); padding: 8px 12px; font-size: 13px; overflow-wrap: anywhere; }
 pre { font: 12px/1.55 var(--font-mono); background: var(--surface-sunken); padding: 10px 12px; overflow: auto; max-height: 380px; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: .5rem; }
 details pre { margin: 0; border-top: 1px solid var(--border); }
+.log-view .json-key { color: var(--primary-soft); }
+.log-view .json-string { color: var(--success); }
+.log-view .json-number { color: var(--info); }
+.log-view .json-literal { color: var(--warning); }
 code { font: .9em var(--font-mono); background: var(--surface-highest); padding: 1px 4px; border-radius: 4px; }
 dialog { width: min(660px,90vw); color: var(--text-primary); background: var(--surface-overlay); border: 1px solid var(--border-strong); border-radius: .75rem; padding: 20px; box-shadow: 0 8px 32px rgb(0 0 0 / .55); }
 dialog::backdrop { background: rgb(0 0 0 / .6); }

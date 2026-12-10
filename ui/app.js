@@ -94,11 +94,34 @@ function bubble(message) {
   row.append(box);
   return row;
 }
+function highlightLogJson(pre) {
+  const json = pre.textContent;
+  const tokens = /"(?:\\.|[^"\\])*"|(-?\d+(?:\.\d+)?(?:e[+-]?\d+)?)|true|false|null/g;
+  const fragment = document.createDocumentFragment();
+  let end = 0;
+  for (const match of json.matchAll(tokens)) {
+    fragment.append(json.slice(end, match.index));
+    const [token, number] = match;
+    end = match.index + token.length;
+    let kind = 'literal';
+    if (token.startsWith('"')) kind = json[end] === ':' ? 'key' : 'string';
+    else if (number) kind = 'number';
+    fragment.append(element('span', 'json-' + kind, token));
+  }
+  fragment.append(json.slice(end));
+  pre.replaceChildren(fragment);
+}
 function appendLog(event) {
   const item = element('details');
   const prefix = event.method || (event.status ? 'HTTP ' + event.status : '');
   item.append(element('summary','',[prefix,event.label].filter(Boolean).join(' · ')));
-  item.append(element('pre','',JSON.stringify(event,null,2)));
+  const payload = element('pre', '', JSON.stringify(event, null, 2));
+  item.append(payload);
+  item.ontoggle = () => {
+    if (!item.open) return;
+    highlightLogJson(payload);
+    item.ontoggle = null;
+  };
   $('log-list').append(item);
   $('no-log').hidden = true;
 }
