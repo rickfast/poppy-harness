@@ -1,3 +1,5 @@
+import {renderMarkdown} from './generated/markdown.js';
+
 const $ = (id) => document.getElementById(id);
 const core = window.__TAURI__?.core;
 const chats = [];
@@ -36,7 +38,11 @@ function inputs() {
   $('stop').disabled = active?.stopping || false;
   $('status').dataset.state = busy ? 'busy' : active ? 'ready' : '';
   $('status').lastElementChild.textContent = busy ? 'Running' : active ? 'Manifest loaded' : 'Disconnected';
-  $('activity').textContent = busy ? active.activity : active ? 'Enter to send · Shift + Enter for a new line' : 'Connect an agent to send a message';
+  $('compose-hint').hidden = !active || busy;
+  const activity = $('activity');
+  const label = busy ? (active.stopping ? 'Stopping…' : active.activity) : '';
+  activity.hidden = !busy;
+  if (activity.textContent !== label) activity.textContent = label;
 }
 function setMode(selected) {
   mode = selected;
@@ -67,24 +73,18 @@ function chatList() {
     return link;
   }));
 }
-function richText(host, text) {
-  for (const [i, chunk] of text.split(/```[^\n`]*\n([\s\S]*?)(?:```|$)/g).entries()) {
-    if (i % 2) { host.append(element('pre','',chunk.trimEnd())); continue; }
-    const inline = /(`[^`\n]+`|\*\*[^*\n]+\*\*)/g;
-    for (const part of chunk.split(inline)) {
-      if (part.startsWith('`') && part.endsWith('`') && part.length > 2) host.append(element('code', '', part.slice(1, -1)));
-      else if (part.startsWith('**') && part.endsWith('**') && part.length > 4) host.append(element('strong', '', part.slice(2, -2)));
-      else host.append(document.createTextNode(part));
-    }
-  }
-}
 function bubble(message) {
   const row = element('div','bubble-row ' + message.role);
   const box = element('div','bubble');
   const who = message.role === 'user' ? 'You' : message.role === 'issue' ? 'Harness' : message.model;
   box.append(element('div','bubble-meta',who));
   const body = element('div','bubble-text');
-  richText(body, message.text);
+  if (message.role === 'issue') {
+    body.textContent = message.text;
+  } else {
+    body.classList.add('markdown');
+    body.innerHTML = renderMarkdown(message.text);
+  }
   box.append(body);
   if (message.traces) {
     const btn = element('button','turn-trace','View protocol activity →');
@@ -113,12 +113,13 @@ function renderChat() {
   if (active && !active.agents && !active.mcps) {
     $('empty-help').textContent = 'Ask about this manifest. It has no Poppy conversation or MCP endpoint.';
   }
-  $('transcript').replaceChildren(...(active?.messages || []).map(bubble));
+  $('transcript').hidden = !active?.messages.length;
+  $('messages').replaceChildren(...(active?.messages || []).map(bubble));
   $('log-list').replaceChildren();
   $('no-log').hidden = false;
   active?.log.forEach(appendLog);
-  $('scroll').scrollTop = $('scroll').scrollHeight;
   inputs();
+  $('scroll').scrollTop = $('scroll').scrollHeight;
 }
 function switchChat(chat) {
   if (active) active.draft = $('prompt').value;
@@ -185,6 +186,17 @@ async function send(e) {
     if (active === chat) { renderChat(); if (view === 'chat') $('prompt').focus(); }
   }
 }
+async function openChatLink(event) {
+  const link = event.target.closest('a[href]');
+  if (!link || event.button > 1) return;
+  event.preventDefault();
+  if (!event.isTrusted) return;
+  try { await core.invoke('open_chat_link', {url: link.href}); }
+  catch (err) { showError(String(err)); }
+}
+$('messages').addEventListener('click', openChatLink);
+$('messages').addEventListener('auxclick', openChatLink);
+
 const modelDialog = $('model-dialog');
 function keyPlaceholder() {
   const same = $('model-url').value.trim().replace(/\/+$/, '') === modelSettings.baseUrl.replace(/\/+$/, '');

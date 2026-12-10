@@ -147,6 +147,14 @@ async fn send_message(
 }
 
 #[tauri::command]
+fn open_chat_link(url: url::Url) -> Result<(), String> {
+    if !matches!(url.scheme(), "https" | "http") || !url.has_host() {
+        return Err("Chat links must use an HTTP or HTTPS URL".into());
+    }
+    open::that(url.as_str()).map_err(|e| format!("Could not open the link: {e}"))
+}
+
+#[tauri::command]
 fn stop_turn(chat_id: String, state: State<Harness>) -> Result<(), String> {
     state
         .slot(&chat_id)?
@@ -175,6 +183,7 @@ fn main() {
             save_model,
             connect,
             send_message,
+            open_chat_link,
             stop_turn
         ])
         .run(tauri::generate_context!())

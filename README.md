@@ -28,6 +28,8 @@ An existing `.env` prefills `MODEL` and `MODEL_BASE_URL`. The app uses `MODEL_AP
 
 Enter a company origin, a direct manifest URL, or paste a discovery document. Click **Connect** and send a message. **Protocol log** and **View manifest** let you inspect the exchange. **+ New** starts a separate chat and Poppy session. The app remembers the last connection settings. Transcripts and request logs live in memory until the app closes.
 
+Chat messages support Markdown, including headings, nested lists, tables, and fenced code blocks. Web links open in your default browser. While the agent works, its current step appears below your message.
+
 ## Try the local company
 
 ```sh
@@ -53,7 +55,7 @@ bun run test
 cargo test --manifest-path src-tauri/Cargo.toml live_model_round_trip -- --ignored
 ```
 
-The first command runs local discovery and signed transport tests. The second uses the configured model and checks that its response contains the receipt returned by a real fixture event.
+The first command tests Markdown rendering, local discovery, and signed transports. The second uses the configured model and checks that its response contains the receipt returned by a real fixture event.
 
 ## Publish a macOS release
 

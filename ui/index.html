@@ -37,9 +37,12 @@
       <section class="chat-view" id="chat-view" aria-label="Conversation">
         <div class="scroll" id="scroll">
           <div class="empty" id="empty"><img src="poppy.png" alt="" width="74" height="74"><h2 id="empty-title">Start a conversation</h2><p id="empty-help">Connect a company’s poppy.json to chat with your personal agent.</p></div>
-          <div id="transcript" role="log" aria-live="polite"></div>
+          <div id="transcript" hidden>
+            <div id="messages" role="log" aria-live="polite"></div>
+            <div id="activity" role="status" aria-atomic="true" hidden></div>
+          </div>
         </div>
-        <form class="compose" id="composer"><div class="composer-box"><textarea id="prompt" rows="2" aria-label="Message" placeholder="Message your agent…" disabled></textarea><div class="compose-actions"><span id="activity" role="status">Connect an agent to send a message</span><button type="submit" class="btn send" id="send" aria-label="Send message" title="Send message" disabled>↑</button><button hidden type="button" class="btn secondary small" id="stop">Stop</button></div></div></form>
+        <form class="compose" id="composer"><div class="composer-box"><textarea id="prompt" rows="2" aria-label="Message" placeholder="Message your agent…" disabled></textarea><div class="compose-actions"><span id="compose-hint" hidden>Enter to send · Shift + Enter for a new line</span><button type="submit" class="btn send" id="send" aria-label="Send message" title="Send message" disabled>↑</button><button hidden type="button" class="btn secondary small" id="stop">Stop</button></div></div></form>
       </section>
       <section id="log-view" class="log-view" aria-label="Protocol activity" hidden><div id="log-list"></div><p id="no-log" class="quiet">Protocol requests and company responses appear here as you chat.</p></section>
     </main>

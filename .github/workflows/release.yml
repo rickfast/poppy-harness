@@ -38,8 +38,8 @@ jobs:
           rustup default stable
           rustup target add aarch64-apple-darwin x86_64-apple-darwin
           bun install --frozen-lockfile
-      - name: Test signed transports
-        run: cargo test --locked --manifest-path src-tauri/Cargo.toml
+      - name: Test chat formatting and signed transports
+        run: bun run test
       - name: Build and verify universal app
         run: scripts/release-macos.sh
       - name: Publish release and checksum

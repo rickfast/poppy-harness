@@ -1,9 +1,13 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Poppy Harness",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "identifier": "dev.poppy.harness",
-  "build": { "frontendDist": "../ui" },
+  "build": {
+    "frontendDist": "../ui",
+    "beforeDevCommand": { "script": "bun run build:markdown", "wait": true },
+    "beforeBuildCommand": "bun run build:markdown"
+  },
   "app": {
     "withGlobalTauri": true,
     "windows": [{ "label": "main", "title": "Poppy Harness", "width": 1120, "height": 770, "minWidth": 640, "minHeight": 520 }],
